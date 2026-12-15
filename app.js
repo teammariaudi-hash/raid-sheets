@@ -1,39 +1,13 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const STORE = 'https://dpaste.com/';
-// The grid on the start page: one real raid without names. Damage or healing per pull from 0 to z, measured within each role.
-const COLORS = { D: '#ff7d0a', H: '#abd473', M: '#69ccf0', P: '#f58cba', I: '#ffffff', R: '#fff569', S: '#4f9bff', W: '#a79be0', A: '#c79c6e' };
-const RAIDERS = 'DDHHHMMMPPIRRSSSSWAA';
-const PULLS = [['Bandalar', 'wv7v-ssyzuwqadzlzuzu zxquzcovywrrogzquwzy*'], ['Ancient of Decay', 'zimtz5twfzqzw8e0khzj v7tvrzerztzzq6poouqr zbowzzjtoziuzcjuiyvv*'],
-  ['Time-Lost Battalion', 'z5muxsizrrzztiotozx2 b3nyqzitzzyxvgorqrzt z6ofztf5vupz76zsslxv'], ['Old Gloomlurker', 't6ryzzowztzzx-tstxxy z5ppzrlmurzzpdnkqwxv*'],
-  ['Gharalis', 'z4mszu4vxxzzbevpswyx*'],
-  ['Kathris the Haunted', 'vmrpuzezzvyynhzvkvyz ztmtvykzqmpsjhzmqyzv zvuuvzixzzzuojwtpwzu zppswylzqxtxtizrsuzn ztktwzloyvwupfzrrvwz zsouzylwwrtxrczqruzz*'],
-  ['Time-Lost Battalion', 'z6eryzkrqzuzuezdrrqt z4mzhzihvsszt6zqstx8 z4nlzxivtmnzi6zrpdcy z1jyz6jljpyothzoppxz z4qyztjmoqjyjiztbruz z5nvzyhtsenzsizrttsu']];
 let worker, docs = [], raw = [], current = null, links = {}, started = 0, from = .08, source = 'log';
-
-const cells = [];
-for (const [boss, rows] of PULLS) rows.split(' ').forEach((row, n) => {
-  const label = document.createElement('span');
-  label.textContent = n ? '' : boss; if (!n) label.className = 'first';
-  $('raid').append(label);
-  RAIDERS.split('').forEach((c, i) => {
-    const x = document.createElement('i'), v = row[i] === '-' ? 0 : parseInt(row[i], 36) / 35;
-    x.style.setProperty('--c', COLORS[c]); x.style.setProperty('--v', Math.round(8 + 92 * v ** 2.4) + '%'); x.style.setProperty('--n', i);
-    if (!n) x.className = 'first';
-    cells.push([x, i]); $('raid').append(x);
-  });
-  const end = document.createElement('b');
-  end.textContent = row.endsWith('*') ? 'Kill' : ''; if (!n) end.className = 'first';
-  $('raid').append(end);
-});
-// The grid doubles as the progress display: raiders light up from left to right.
-function bars(p) { for (const [x, i] of cells) x.classList.toggle('off', p != null && i / RAIDERS.length >= p); }
 
 /* ---------- making sheets ---------- */
 function show(id) { for (const x of ['home', 'view']) $(x).hidden = x !== id; }
 function busy(text, p) {
   $('drop').hidden = text != null; $('busy').hidden = text == null;
-  if (text != null) { $('what').textContent = text; $('fill').style.width = p * 100 + '%'; $('error').hidden = true; $('choose').hidden = true; bars(p); } else bars(null);
+  if (text != null) { $('what').textContent = text; $('fill').style.width = p * 100 + '%'; $('error').hidden = true; $('choose').hidden = true; }
 }
 function fail(text) { busy(null); $('error').textContent = text; $('error').hidden = false; show('home'); }
 
@@ -228,6 +202,7 @@ $('file').onchange = e => { start(e.target.files[0]); e.target.value = ''; };
 addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) $('drop').classList.remove('over'); });
 addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); if ($('view').hidden) start(e.dataTransfer.files[0]); });
+$('help').onclick = e => { const on = $('where').hidden; $('where').hidden = !on; e.target.setAttribute('aria-expanded', on); };
 $('copypath').onclick = e => copy($('path').textContent, e.target);
 $('openform').onsubmit = e => {
   e.preventDefault(); const text = $('link').value, report = REPORT.parse(text), x = parse(text);

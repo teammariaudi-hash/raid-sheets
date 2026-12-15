@@ -10,49 +10,27 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f1113">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; font-src https://cdn.jsdelivr.net; connect-src 'self' https://dpaste.com https://www.warcraftlogs.com https://forever.warcraftlogs.com; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="app.css?v=730040ec">
+<link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="app.css?v=8dfb67f7">
 </head>
 <body>
 <main id="home">
-  <header>
-    <span class="mark"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><path fill="#ff7d0a" d="M0 0h6v6H0z"/><path fill="#abd473" d="M8 0h6v6H8z"/><path fill="#69ccf0" d="M16 0h6v6h-6z"/><path fill="#f58cba" d="M0 8h6v6H0z"/><path fill="#ece9e2" d="M8 8h6v6H8z"/><path fill="#fff569" d="M16 8h6v6h-6z"/><path fill="#4f9bff" d="M0 16h6v6H0z"/><path fill="#a79be0" d="M8 16h6v6H8z"/><path fill="#c79c6e" d="M16 16h6v6h-6z"/></svg>Raid Sheets</span>
-    <button id="signout" class="plain" hidden>Sign out of Warcraft Logs</button>
-  </header>
-  <div class="hero">
-    <section>
-      <h1>Raid sheets for WoW&nbsp;Forever</h1>
-      <p class="lead">Paste a Warcraft Logs link and get the RPB and CLA for the whole raid, ready to share.</p>
-      <form id="openform"><label for="link" class="sr">Warcraft Logs link or Raid Sheets link</label><input id="link" placeholder="forever.warcraftlogs.com/reports/…" autocomplete="off" spellcheck="false"><button class="go">Open</button></form>
-      <p class="hint">Raid Sheets links from other people open here too.</p>
-      <div id="drop">
-        <button id="pick">Choose combat log</button>
-        <span>or drop the file here. A log also shows drinks and healing between fights.</span>
-        <input id="file" type="file" accept=".txt" hidden>
+  <button id="signout" class="plain" hidden>Sign out</button>
+  <section>
+    <h1>Raid Sheets</h1>
+    <p class="lead">RPB and CLA for your WoW Forever raid</p>
+    <div id="drop">
+      <form id="openform"><label for="link" class="sr">Warcraft Logs link</label><input id="link" placeholder="Paste a Warcraft Logs link" autocomplete="off" spellcheck="false"><button class="go">Open</button></form>
+      <p class="alt"><button id="pick" class="plain">Use a log file</button><button id="help" class="plain" aria-expanded="false" aria-controls="where">Where is it?</button></p>
+      <input id="file" type="file" accept=".txt" hidden>
+      <div id="where" hidden>
+        <p class="path"><code id="path">C:\Program Files (x86)\World of Warcraft\_forever_\Logs</code><button id="copypath">Copy</button></p>
+        <p>Nothing there? Turn on Advanced Combat Logging in the Network options and type <code>/combatlog</code> before the raid.</p>
       </div>
-      <div id="busy" hidden role="status"><strong id="what"></strong><div class="track"><i id="fill"></i></div></div>
-      <p id="error" role="alert" hidden></p>
-      <div id="choose" hidden></div>
-    </section>
-    <figure>
-      <div id="raid" aria-hidden="true"></div>
-      <figcaption>A real Hyjal night. Each row is a boss pull, each column a raider in their class color. Brighter means more damage or healing.</figcaption>
-    </figure>
-  </div>
-  <div class="more">
-    <section>
-      <h2>RPB</h2>
-      <p>Role Performance Breakdown: what each raider did. Damage, healing, casts, cooldowns, potions, interrupts and deaths, for every boss and for trash.</p>
-      <h2>CLA</h2>
-      <p>Combat Log Analytics: how each raider came prepared. Gear, enchants, flasks, food, weapon oils, world buffs and raid buffs.</p>
-    </section>
-    <section>
-      <h2>Where is my combat log?</h2>
-      <p>In this folder, as <code>WoWCombatLog-…txt</code>. Copy the path, then paste it into the address bar of the window that opens.</p>
-      <p class="path"><code id="path">C:\Program Files (x86)\World of Warcraft\_forever_\Logs</code><button id="copypath">Copy path</button></p>
-      <p>No file there? Turn on Advanced Combat Logging under Options &gt; Network, and type <code>/combatlog</code> before the raid.</p>
-    </section>
-  </div>
-  <footer>Reports come straight from Warcraft Logs with your own account. A log file is read on your own computer and is never uploaded. The finished sheets go online only when you press Get link.</footer>
+    </div>
+    <div id="busy" hidden role="status"><div class="track"><i id="fill"></i></div><span id="what"></span></div>
+    <p id="error" role="alert" hidden></p>
+    <div id="choose" hidden></div>
+  </section>
 </main>
 <div id="view" hidden>
   <nav>
@@ -75,6 +53,6 @@
 </dialog>
 <script src="wcl.js?v=c49904f0"></script>
 <script src="report.js?v=b9c4a82f"></script>
-<script src="app.js?v=012e4b4a"></script>
+<script src="app.js?v=6a273357"></script>
 </body>
 </html>
