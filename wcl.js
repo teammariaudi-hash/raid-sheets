@@ -3,7 +3,6 @@
 // so this app never sees a password and holds no secret. The client id below is public by design.
 const WCL = (() => {
   const CLIENT = '01a278b9-012e-712f-9d23-e8c2c2b35c5b', AUTH = 'https://www.warcraftlogs.com/oauth/', KEY = 'wcl-token';
-  const LIMIT = 'Your Warcraft Logs account can only load so much per hour, and that is used up. Try again in an hour, or choose the log file instead.';
   const home = location.origin + location.pathname;
   const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const random = () => b64(crypto.getRandomValues(new Uint8Array(48)));
@@ -35,6 +34,16 @@ const WCL = (() => {
     localStorage.setItem(KEY, JSON.stringify({ value: t.access_token, until: Date.now() + t.expires_in * 1000 }));
     return login.then || '';
   }
+  // Asking for the time left costs the person nothing.
+  async function limit() {
+    let min = 60;
+    try {
+      const r = await fetch('https://forever.warcraftlogs.com/api/v2/user', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
+        body: JSON.stringify({ query: '{ rateLimitData { userPointsResetIn } }' }) });
+      min = Math.max(1, Math.ceil((await r.json()).data.rateLimitData.userPointsResetIn / 60));
+    } catch {}
+    return new Error(`Your Warcraft Logs limit for this hour is used up. Try again in ${min} minute${min === 1 ? '' : 's'}, or use a log file.`);
+  }
   async function query(host, text, variables, again = 2) {
     let r;
     try {
@@ -48,11 +57,11 @@ const WCL = (() => {
     const body = await r.text(); let j; try { j = JSON.parse(body); } catch {}
     if (r.status === 401 && /opted|rate limit/i.test(body)) throw new Error('Warcraft Logs does not let this app read reports right now. Choose a log file instead.');
     if (r.status === 401) { signOut(); throw new Error('Your Warcraft Logs sign-in has ended. Open the link again to sign in.'); }
-    if (r.status === 429) throw new Error(LIMIT);
+    if (r.status === 429) throw await limit();
     if (!r.ok || !j) throw new Error('Warcraft Logs answered with an error (' + r.status + '). Try again later.');
     if (j.errors) {
       const m = String(j.errors[0].message);
-      if (/points|rate limit/i.test(m)) throw new Error(LIMIT);
+      if (/points|rate limit/i.test(m)) throw await limit();
       throw new Error(/permission/i.test(m) ? 'This report is private, and your Warcraft Logs account can\'t open it.' : /does not exist/i.test(m) ? 'Warcraft Logs has no WoW Forever report with this link.' : 'Warcraft Logs: ' + m);
     }
     return j.data;
