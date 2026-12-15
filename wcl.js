@@ -1,0 +1,48 @@
+'use strict';
+// Reads reports through the official Warcraft Logs API. People sign in on warcraftlogs.com itself (OAuth with PKCE),
+// so this app never sees a password and holds no secret. The client id below is public by design.
+const WCL = (() => {
+  const CLIENT = '01a278b9-012e-712f-9d23-e8c2c2b35c5b', AUTH = 'https://www.warcraftlogs.com/oauth/', KEY = 'wcl-token';
+  const home = location.origin + location.pathname;
+  const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const random = () => b64(crypto.getRandomValues(new Uint8Array(48)));
+
+  function token() {
+    try { const t = JSON.parse(localStorage.getItem(KEY)); return t && t.until > Date.now() + 60000 ? t.value : null; } catch { return null; }
+  }
+  function signOut() { localStorage.removeItem(KEY); }
+  async function signIn(then) {
+    const verifier = random(), state = random();
+    sessionStorage.setItem('wcl-login', JSON.stringify({ verifier, state, then }));
+    const challenge = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+    location.href = AUTH + 'authorize?' + new URLSearchParams({ client_id: CLIENT, response_type: 'code', redirect_uri: home, state,
+      code_challenge: challenge, code_challenge_method: 'S256' });
+  }
+  // Called on every page load. Gives back what the person was doing before signing in, or null.
+  async function returned() {
+    const q = new URLSearchParams(location.search);
+    if (!q.has('code') && !q.has('error')) return null;
+    history.replaceState(null, '', home);
+    let login; try { login = JSON.parse(sessionStorage.getItem('wcl-login')); } catch {}
+    sessionStorage.removeItem('wcl-login');
+    if (q.has('error')) throw new Error('Warcraft Logs did not give access. You can try again, or choose a log file instead.');
+    if (!login || login.state !== q.get('state')) throw new Error('The sign-in was interrupted. Paste the link again.');
+    const r = await fetch(AUTH + 'token', { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code', client_id: CLIENT,
+      redirect_uri: home, code_verifier: login.verifier, code: q.get('code') }) });
+    if (!r.ok) throw new Error('Warcraft Logs refused the sign-in (' + r.status + '). Try again.');
+    const t = await r.json();
+    localStorage.setItem(KEY, JSON.stringify({ value: t.access_token, until: Date.now() + t.expires_in * 1000 }));
+    return login.then || '';
+  }
+  async function query(host, text, variables) {
+    const r = await fetch(`https://${host}.warcraftlogs.com/api/v2/user`, { method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() }, body: JSON.stringify({ query: text, variables }) });
+    if (r.status === 401) { signOut(); throw new Error('Your Warcraft Logs sign-in has ended. Open the link again to sign in.'); }
+    if (r.status === 429) throw new Error('Warcraft Logs lets each account load only so much per hour, and that is used up. Try again in an hour.');
+    if (!r.ok) throw new Error('Warcraft Logs answered with an error (' + r.status + '). Try again later.');
+    const j = await r.json();
+    if (j.errors) throw new Error('Warcraft Logs: ' + j.errors[0].message);
+    return j.data;
+  }
+  return { token, signIn, signOut, returned, query };
+})();

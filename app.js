@@ -196,4 +196,4 @@ $('excel').onclick = () => {
 $('dcopy').onclick = e => { $('dlink').select(); copy($('dlink').value, e.target); };
 $('dclose').onclick = () => $('dialog').close();
 addEventListener('hashchange', route);
-route();
+WCL.returned().then(() => route(), e => fail(e.message));
