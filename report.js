@@ -112,10 +112,13 @@ const REPORT = (() => {
     if (!report.fights || !report.fights.some(f => f.encounterID)) throw new Error('This report has no boss fights yet.');
     const w = writer(report), end = Math.max(...report.fights.map(f => f.endTime)) + 1, start = Math.min(...report.fights.map(f => f.startTime));
     const parts = Array.from({ length: PARTS }, () => []), at = Array(PARTS).fill(0), cut = i => Math.floor(start + (end - start) * i / PARTS);
+    let failed = false;                           // one part failing stops the others, and their progress
     await Promise.all(parts.map(async (out, i) => {
       let s = cut(i); const e = cut(i + 1);
       while (s != null && s < e) {
-        const ev = (await WCL.query(HOST, PAGE, { c: code, s, e })).reportData.report.events;
+        let ev;
+        try { ev = (await WCL.query(HOST, PAGE, { c: code, s, e })).reportData.report.events; } catch (x) { failed = true; throw x; }
+        if (failed) return;
         out.push(w.page(ev.data));
         s = ev.nextPageTimestamp;
         at[i] = s == null ? 1 : (s - cut(i)) / (e - cut(i));
