@@ -39,10 +39,11 @@ const WCL = (() => {
     let min = 60;
     try {
       const r = await fetch('https://forever.warcraftlogs.com/api/v2/user', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
-        body: JSON.stringify({ query: '{ rateLimitData { userPointsResetIn } }' }) });
-      min = Math.max(1, Math.ceil((await r.json()).data.rateLimitData.userPointsResetIn / 60));
+        body: JSON.stringify({ query: '{ rateLimitData { userPointsResetIn pointsResetIn } }' }) });
+      const d = (await r.json()).data.rateLimitData;
+      min = Math.max(1, Math.ceil(Math.min(d.userPointsResetIn, d.pointsResetIn) / 60));
     } catch {}
-    return new Error(`Your Warcraft Logs limit for this hour is used up. Try again in ${min} minute${min === 1 ? '' : 's'}, or use a log file.`);
+    return new Error(`The Warcraft Logs limit for this hour is used up. Try again in ${min} minute${min === 1 ? '' : 's'}, or use a log file.`);
   }
   async function query(host, text, variables, again = 2) {
     let r;

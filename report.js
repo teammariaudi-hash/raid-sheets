@@ -3,11 +3,11 @@
 // Only the columns that logparse.py looks at are filled in; the rest are zeros.
 const REPORT = (() => {
   const HOST = 'forever', PARTS = 6;
-  // Spends the signed-in person's own allowance and never falls back on the allowance of the app's owner.
-  const INFO = `query Info($c: String!) @onlySpendUserPoints { reportData { report(code: $c) { title startTime endTime
+  // Warcraft Logs spends the signed-in person's own allowance first, then the allowance of the app's owner.
+  const INFO = `query Info($c: String!) { reportData { report(code: $c) { title startTime endTime
     masterData { abilities { gameID name type } actors { id gameID name type petOwner } }
     fights { id encounterID size startTime endTime gameZone { id name } } } } }`;
-  const PAGE = `query Page($c: String!, $s: Float, $e: Float) @onlySpendUserPoints { reportData { report(code: $c) {
+  const PAGE = `query Page($c: String!, $s: Float, $e: Float) { reportData { report(code: $c) {
     events(startTime: $s, endTime: $e, dataType: All, limit: 10000, includeResources: true) { data nextPageTimestamp } } } }`;
   const CLASS = { Mage: 1482, Druid: 1484, Hunter: 1485, Paladin: 1486, Priest: 1487, Rogue: 1488, Shaman: 1489, Warlock: 1490, Warrior: 1491 };
   const MISS = { 0: 'MISS', 3: 'ABSORB', 7: 'DODGE', 8: 'PARRY', 9: 'DEFLECT', 10: 'IMMUNE', 13: 'EVADE', 14: 'RESIST' };

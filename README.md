@@ -7,7 +7,7 @@ Paste a [Warcraft Logs](https://forever.warcraftlogs.com) report link, or choose
 - **RPB** (Role Performance Breakdown): damage, healing, casts, cooldowns, potions, interrupts and deaths per raider
 - **CLA** (Combat Log Analytics): gear, enchants, flasks, food, world buffs and raid buffs
 
-Reports are loaded with your own free Warcraft Logs account and use that account's hourly allowance. A report holds only what happened during fights, so a log file shows a little more. A log file is read in your own browser and is never uploaded. *Get link* stores only the finished sheets, as text on dpaste.com, for one year. *Download Excel* gives files that also open in Google Sheets.
+Reports are loaded with your own free Warcraft Logs account and use that account's hourly allowance first, then the app's shared one. A report holds only what happened during fights, so a log file shows a little more. A log file is read in your own browser and is never uploaded. *Get link* stores only the finished sheets, as text on dpaste.com, for one year. *Download Excel* gives files that also open in Google Sheets.
 
 ## How it works
 
