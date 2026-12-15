@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raid Sheets for WoW Forever</title>
+<meta name="description" content="Turn a WoW Forever combat log into RPB and CLA sheets, and share them with a link.">
+<meta property="og:title" content="Raid Sheets for WoW Forever">
+<meta property="og:description" content="RPB and CLA sheets from a raid's combat log.">
+<meta name="theme-color" content="#1f2430">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; connect-src 'self' https://dpaste.com; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="home">
+  <div id="bars" aria-hidden="true"></div>
+  <section>
+    <h1>Raid sheets for WoW&nbsp;Forever</h1>
+    <p class="lead">Choose your combat log to get the RPB and CLA for that raid, then share them with a link.</p>
+    <div id="drop">
+      <button id="pick" class="big">Choose combat log</button>
+      <span>or drop the file here</span>
+      <input id="file" type="file" accept=".txt" hidden>
+    </div>
+    <div id="busy" hidden role="status"><strong id="what"></strong><div class="track"><i id="fill"></i></div></div>
+    <p id="error" role="alert" hidden></p>
+    <div id="choose" hidden></div>
+    <h2>Where is my combat log?</h2>
+    <p>In this folder, as <code>WoWCombatLog-…txt</code>. Copy the path, then paste it into the address bar of the window that opens.</p>
+    <p class="path"><code id="path">C:\Program Files (x86)\World of Warcraft\_forever_\Logs</code><button id="copypath">Copy path</button></p>
+    <p>No file there? Turn on Advanced Combat Logging under Options &gt; Network, and type <code>/combatlog</code> before the raid.</p>
+    <h2>Got a link from someone?</h2>
+    <form id="openform"><label for="link" class="sr">Link or code</label><input id="link" placeholder="Paste the link or its code" autocomplete="off" spellcheck="false"><button>Open</button></form>
+    <p class="small">Your log is read on your own computer and is never uploaded. The finished sheets go online only when you press Get link.</p>
+  </section>
+</main>
+<div id="view" hidden>
+  <nav>
+    <div class="top">
+      <button id="back" title="Make sheets from another log">New log</button>
+      <h1 id="title"></h1>
+      <span id="books"></span>
+      <span class="gap"></span>
+      <button id="excel" hidden>Download Excel</button>
+      <button id="share" class="go" hidden>Get link</button>
+    </div>
+    <div id="tabs" class="tabs"></div>
+  </nav>
+  <div id="sheet" tabindex="0" aria-label="Sheet"></div>
+</div>
+<dialog id="dialog" aria-labelledby="dtitle">
+  <h2 id="dtitle"></h2><p id="dtext"></p>
+  <p class="path" id="drow" hidden><input id="dlink" readonly aria-label="Link"><button id="dcopy" class="go">Copy</button></p>
+  <p class="end"><button id="dok" class="go" hidden>Create link</button><button id="dclose">Close</button></p>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
