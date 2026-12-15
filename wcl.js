@@ -3,7 +3,9 @@
 // so this app never sees a password and holds no secret. The client id below is public by design.
 const WCL = (() => {
   const CLIENT = '01a278b9-012e-712f-9d23-e8c2c2b35c5b', AUTH = 'https://www.warcraftlogs.com/oauth/', KEY = 'wcl-token';
-  const home = location.origin + location.pathname;
+  // Warcraft Logs always sends people back to Raid Sheets; a sign-in that began on another app here is passed on to it.
+  const here = location.pathname.replace(/index\.html$/, ''), home = location.origin + here;
+  const landing = location.hostname.endsWith('.github.io') ? location.origin + '/raid-sheets/' : home;
   const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const random = () => b64(crypto.getRandomValues(new Uint8Array(48)));
 
@@ -13,22 +15,29 @@ const WCL = (() => {
   function signOut() { localStorage.removeItem(KEY); }
   async function signIn(then) {
     const verifier = random(), state = random();
-    sessionStorage.setItem('wcl-login', JSON.stringify({ verifier, state, then }));
+    sessionStorage.setItem('wcl-login', JSON.stringify({ verifier, state, then, back: here }));
     const challenge = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-    location.href = AUTH + 'authorize?' + new URLSearchParams({ client_id: CLIENT, response_type: 'code', redirect_uri: home, state,
+    location.href = AUTH + 'authorize?' + new URLSearchParams({ client_id: CLIENT, response_type: 'code', redirect_uri: landing, state,
       code_challenge: challenge, code_challenge_method: 'S256' });
   }
   // Called on every page load. Gives back what the person was doing before signing in, or null.
   async function returned() {
-    const q = new URLSearchParams(location.search);
-    if (!q.has('code') && !q.has('error')) return null;
-    history.replaceState(null, '', home);
     let login; try { login = JSON.parse(sessionStorage.getItem('wcl-login')); } catch {}
+    const back = login && login.back !== here && /^\/[\w-]+\/$/.test(login.back) ? login.back : null;
+    let then; try { then = await finish(login); } catch (e) { if (!back) throw e; then = null; }
+    if (!back || then === undefined) return then ?? null;
+    location.replace(back + (then === null ? '#signin=no' : '#report=' + encodeURIComponent(then)));
+    return new Promise(() => {});
+  }
+  async function finish(login) {
+    const q = new URLSearchParams(location.search);
+    if (!q.has('code') && !q.has('error')) return undefined;
+    history.replaceState(null, '', home);
     sessionStorage.removeItem('wcl-login');
     if (q.has('error')) throw new Error('Warcraft Logs did not give access. You can try again, or choose a log file instead.');
     if (!login || login.state !== q.get('state')) throw new Error('The sign-in was interrupted. Paste the link again.');
     const r = await fetch(AUTH + 'token', { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code', client_id: CLIENT,
-      redirect_uri: home, code_verifier: login.verifier, code: q.get('code') }) });
+      redirect_uri: landing, code_verifier: login.verifier, code: q.get('code') }) });
     if (!r.ok) throw new Error('Warcraft Logs refused the sign-in (' + r.status + '). Try again.');
     const t = await r.json();
     localStorage.setItem(KEY, JSON.stringify({ value: t.access_token, until: Date.now() + t.expires_in * 1000 }));
