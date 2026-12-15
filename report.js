@@ -54,10 +54,10 @@ const REPORT = (() => {
       const id = x.abilityGameID, amt = x.amount || 0, over = x.overkill || 0, absorbed = x.absorbed || 0, hit = x.hitType, swing = id === 1;
       if (x.sourceID === -1 && id < 10) return `ENVIRONMENTAL_DAMAGE,${src},${dst}${zeros(19)},${clean(sp(id).name)},${amt + over},0,${over}`;
       const shield = SHIELD.test(clean(sp(id).name)), head = `,${src},${dst}`;
-      if (!amt && !over) {
-        if (x.tick || shield) return null;
+      if (!amt && !over && !(swing && absorbed)) {
+        if (shield || x.tick && !absorbed) return null;
         const kind = absorbed ? 'ABSORB' : x.blocked ? 'BLOCK' : MISS[hit] || 'MISS';
-        return swing ? `SWING_MISSED${head},${kind}` : `${RANGED.has(id) ? 'RANGE' : 'SPELL'}_MISSED${head},${full(id)},${kind}`;
+        return swing ? `SWING_MISSED${head},${kind}` : `${x.tick ? 'SPELL_PERIODIC' : RANGED.has(id) ? 'RANGE' : 'SPELL'}_MISSED${head},${full(id)},${kind},nil,${absorbed}`;
       }
       const max = x.resourceActor === 2 ? x.maxHitPoints || 0 : 0;
       const tail = `,0,0,0,${max}${zeros(15)},${amt + over},0,${over || -1},0,${x.resisted || 0},${x.blocked || 0},${absorbed},${hit === 2 || hit === 5 || hit === 17 ? 1 : 'nil'},0,${hit === 15 ? 1 : 'nil'}`;
@@ -89,8 +89,8 @@ const REPORT = (() => {
       return null;
     }
     return {
-      // Who owns which pet, totem or guardian goes first.
-      owners: () => actors.filter(a => a.type === 'Pet' && a.petOwner && unit.has(a.petOwner))
+      // Goes first: all spell names, and who owns which pet, totem or guardian.
+      start: () => stamp(zero) + 'FROM_REPORT,1\n' + abilities.map(a => stamp(zero) + `SPELL_NAME,${a.gameID},${sp(a.gameID).name}\n`).join('') + actors.filter(a => a.type === 'Pet' && a.petOwner && unit.has(a.petOwner))
         .map(a => stamp(zero) + `SPELL_SUMMON,${who(a.petOwner)},${who(a.id)},0,"Summon",0x1\n`).join(''),
       page(events) {
         const out = []; let last;
@@ -122,7 +122,7 @@ const REPORT = (() => {
         progress(at.reduce((a, b) => a + b) / PARTS);
       }
     }));
-    return new File([w.owners(), ...parts.flat()], 'report.txt');
+    return new File([w.start(), ...parts.flat()], 'report.txt');
   }
   return { parse, load, writer };
 })();

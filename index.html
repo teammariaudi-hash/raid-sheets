@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Raid Sheets for WoW Forever</title>
-<meta name="description" content="Turn a WoW Forever combat log into RPB and CLA sheets, and share them with a link.">
+<meta name="description" content="Turn a Warcraft Logs report or combat log from WoW Forever into RPB and CLA sheets, and share them with a link.">
 <meta property="og:title" content="Raid Sheets for WoW Forever">
 <meta property="og:description" content="RPB and CLA sheets from a raid's combat log.">
 <meta name="theme-color" content="#1f2430">
@@ -16,10 +16,12 @@
   <div id="bars" aria-hidden="true"></div>
   <section>
     <h1>Raid sheets for WoW&nbsp;Forever</h1>
-    <p class="lead">Choose your combat log to get the RPB and CLA for that raid, then share them with a link.</p>
+    <p class="lead">Paste a Warcraft Logs link to get the RPB and CLA for that raid, then share them with a link.</p>
+    <form id="openform"><label for="link" class="sr">Warcraft Logs link or Raid Sheets link</label><input id="link" placeholder="https://forever.warcraftlogs.com/reports/…" autocomplete="off" spellcheck="false"><button class="go">Open</button></form>
+    <p class="small under">Got a Raid Sheets link from someone? Paste it here too.</p>
     <div id="drop">
       <button id="pick" class="big">Choose combat log</button>
-      <span>or drop the file here</span>
+      <span>or drop the file here. A log shows a little more than a report, such as drinks and healing between fights.</span>
       <input id="file" type="file" accept=".txt" hidden>
     </div>
     <div id="busy" hidden role="status"><strong id="what"></strong><div class="track"><i id="fill"></i></div></div>
@@ -29,15 +31,13 @@
     <p>In this folder, as <code>WoWCombatLog-…txt</code>. Copy the path, then paste it into the address bar of the window that opens.</p>
     <p class="path"><code id="path">C:\Program Files (x86)\World of Warcraft\_forever_\Logs</code><button id="copypath">Copy path</button></p>
     <p>No file there? Turn on Advanced Combat Logging under Options &gt; Network, and type <code>/combatlog</code> before the raid.</p>
-    <h2>Got a link from someone?</h2>
-    <form id="openform"><label for="link" class="sr">Link or code</label><input id="link" placeholder="Paste the link or its code" autocomplete="off" spellcheck="false"><button>Open</button></form>
-    <p class="small">Your log is read on your own computer and is never uploaded. The finished sheets go online only when you press Get link.</p>
+    <p class="small">Reports come straight from Warcraft Logs with your own account. A log file is read on your own computer and is never uploaded. The finished sheets go online only when you press Get link. <button id="signout" class="plain" hidden>Sign out of Warcraft Logs</button></p>
   </section>
 </main>
 <div id="view" hidden>
   <nav>
     <div class="top">
-      <button id="back" title="Make sheets from another log">New log</button>
+      <button id="back" title="Make sheets for another raid">New raid</button>
       <h1 id="title"></h1>
       <span id="books"></span>
       <span class="gap"></span>
@@ -54,6 +54,7 @@
   <p class="end"><button id="dok" class="go" hidden>Create link</button><button id="dclose">Close</button></p>
 </dialog>
 <script src="wcl.js"></script>
+<script src="report.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

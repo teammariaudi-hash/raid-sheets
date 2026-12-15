@@ -10,7 +10,7 @@ button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus
 #home h2{font-size:18px;margin:34px 0 6px}#home p{margin:0 0 10px}.lead{font-size:18px}
 #drop{margin-top:24px;border:2px dashed #9aa3b8;border-radius:10px;padding:26px 22px;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
 #drop.over{border-color:#1f2430;background:#eef0f5}
-.big{background:#1f2430;color:#fff;border:0;border-radius:8px;padding:14px 24px;font-size:18px;font-weight:bold}.big:hover{background:#39415a}
+.big{background:#fff;color:#1f2430;border:2px solid #1f2430;border-radius:8px;padding:11px 20px;font-weight:bold}.big:hover{background:#eef0f5}
 #busy{margin-top:24px;padding:26px 22px;border:2px solid #1f2430;border-radius:10px}.track{height:10px;background:#dfe3ec;margin-top:12px;border-radius:5px;overflow:hidden}
 #fill{display:block;height:100%;width:0;background:#1f2430;transition:width .3s}
 #error{margin-top:14px!important;background:#f4b6b0;border-radius:8px;padding:12px 14px}
@@ -19,7 +19,9 @@ code{background:#eef0f5;border-radius:4px;padding:2px 5px;font-size:14px;overflo
 .path,#openform{display:flex;gap:8px;align-items:center}.path code{flex:1;padding:10px 12px}
 .path button,#openform button,dialog button{border:2px solid #1f2430;background:#fff;color:#1f2430;border-radius:8px;padding:9px 16px;font-weight:bold;white-space:nowrap}
 #openform input,.path input{flex:1;min-width:0;border:2px solid #9aa3b8;border-radius:8px;padding:9px 12px;font-size:16px}
-.small{font-size:14px;color:#4c5468;margin-top:30px!important}
+.small{font-size:14px;color:#4c5468;margin-top:30px!important}.under{margin-top:8px!important}
+#openform{margin-top:24px}#openform input{padding:13px 14px;border-color:#1f2430}#openform button.go{background:#1f2430;border-color:#1f2430;color:#fff;padding:13px 24px}#openform button.go:hover{background:#39415a}
+#drop span{flex:1 1 220px}.plain{border:0;background:none;padding:0;color:inherit;text-decoration:underline}
 #view{height:100vh;height:100dvh;display:flex;flex-direction:column}
 nav{background:#1f2430;color:#fff;padding:8px 10px 0}
 .top{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}.top h1{font-size:16px;margin:0 6px}.gap{flex:1}

@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const STORE = 'https://dpaste.com/';
 const CLASSES = [['Druid', 'ff7d0a', 52], ['Hunter', 'abd473', 71], ['Mage', '69ccf0', 88], ['Paladin', 'f58cba', 46], ['Priest', 'ffffff', 63],
   ['Rogue', 'fff569', 80], ['Shaman', '4f9bff', 57], ['Warlock', 'a79be0', 74], ['Warrior', 'c79c6e', 94]];
-let worker, docs = [], raw = [], current = null, links = {}, started = 0;
+let worker, docs = [], raw = [], current = null, links = {}, started = 0, from = .08, source = 'log';
 
 for (const [name, color, h] of CLASSES) {
   const i = document.createElement('i');
@@ -28,8 +28,8 @@ function getWorker() {
   worker = new Worker('worker.js');
   worker.onerror = () => { worker = null; fail('The app could not start. Check your connection and reload the page.'); };
   worker.onmessage = ({ data: m }) => {
-    if (m.type === 'ready' && started) busy('Reading your log', .08);
-    if (m.type === 'progress') busy('Reading your log', .08 + m.p / 100 * .72);
+    if (m.type === 'ready' && started) busy(`Reading the ${source}`, from);
+    if (m.type === 'progress') busy(`Reading the ${source}`, from + m.p / 100 * (.8 - from));
     if (m.type === 'stage') busy(`Making the sheets for ${m.zone}` + (m.of > 1 ? ` (${m.n} of ${m.of})` : ''), .8 + .18 * (m.n - .5) / m.of);
     if (m.type === 'error') { started = 0; if (m.text.startsWith('The app')) worker = null; fail(m.text); }
     if (m.type === 'excelerror') message('No Excel file', m.text);
@@ -40,21 +40,37 @@ function getWorker() {
 }
 function start(file) {
   if (!file || started) return;
-  started = 1; links = {};
+  started = 1; links = {}; from = .08; source = 'log';
   busy('Starting up. The first time takes a little longer.', .03);
   getWorker().postMessage({ log: file });
+}
+function askSignIn(code) {
+  message('Sign in to Warcraft Logs', 'Warcraft Logs only gives reports to people who are signed in. You sign in on their own site, press Authorize, and come straight back here. A free account is enough, and this app never sees your password.',
+    null, () => WCL.signIn(code).catch(() => message('Sign in to Warcraft Logs', 'The sign-in page could not be opened. Reload this page and try again.')), 'Sign in');
+}
+async function startReport(code) {
+  if (started) return;
+  if (!WCL.token()) return askSignIn(code);
+  started = 1; links = {}; from = .45; source = 'report';
+  getWorker();                                    // starts up while the report loads
+  busy('Loading the report from Warcraft Logs', .03);
+  try {
+    const file = await REPORT.load(code, p => busy('Loading the report from Warcraft Logs', .03 + p * .42));
+    if (started) getWorker().postMessage({ log: file });
+  } catch (e) { started = 0; fail(e.message); if (!WCL.token()) askSignIn(code); }
+  $('signout').hidden = !WCL.token();
 }
 function finished(texts) {
   started = 0; busy(null);
   raw = texts; docs = texts.map(t => check(JSON.parse(t)));
-  if (!docs.length) return fail('No boss fight was found in this log. Choose the log from the raid itself; the biggest file is usually the right one.');
+  if (!docs.length) return fail(source === 'report' ? 'No raid or dungeon with boss fights was found in this report.' : 'No boss fight was found in this log. Choose the log from the raid itself; the biggest file is usually the right one.');
   if (docs.length === 1) return open(0);
   $('choose').replaceChildren('This log has more than one raid. Which one do you want to see?', ...docs.map((d, n) => {
     const b = document.createElement('button'); b.textContent = d.title + ', ' + d.when; b.onclick = () => open(n); return b;
   }));
   $('choose').hidden = false;
 }
-function open(n) { current = n; render(docs[n]); $('share').hidden = $('excel').hidden = false; $('back').textContent = docs.length > 1 ? 'Back' : 'New log'; }
+function open(n) { current = n; render(docs[n]); $('share').hidden = $('excel').hidden = false; $('back').textContent = docs.length > 1 ? 'Back' : 'New raid'; }
 function save(bytes, name) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
@@ -127,10 +143,10 @@ function render(d) {
 }
 
 /* ---------- links ---------- */
-function message(title, text, link, ask) {
+function message(title, text, link, ask, yes) {
   $('dtitle').textContent = title; $('dtext').textContent = text;
   $('drow').hidden = !link; $('dlink').value = link || ''; $('dcopy').textContent = 'Copy';
-  $('dok').hidden = !ask; $('dok').onclick = ask || null; $('dclose').textContent = ask ? 'Cancel' : 'Close';
+  $('dok').hidden = !ask; $('dok').onclick = ask || null; $('dok').textContent = yes || 'Create link'; $('dclose').textContent = ask ? 'Cancel' : 'Close';
   if (!$('dialog').open) $('dialog').showModal();
 }
 async function copy(text, button) {
@@ -183,8 +199,10 @@ addEventListener('dragleave', e => { if (!e.relatedTarget) $('drop').classList.r
 addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); if ($('view').hidden) start(e.dataTransfer.files[0]); });
 $('copypath').onclick = e => copy($('path').textContent, e.target);
 $('openform').onsubmit = e => {
-  e.preventDefault(); const x = parse($('link').value);
-  if (!x) return fail('That is not a raid link. It should end in # and a code.');
+  e.preventDefault(); const text = $('link').value, report = REPORT.parse(text), x = parse(text);
+  if (report) { if (location.hash) history.replaceState(null, '', location.pathname); return startReport(report.code); }
+  if (!text.trim()) return $('link').focus();
+  if (!x) return fail('That is not a link to a Warcraft Logs report or to raid sheets. Copy the whole address and try again.');
   if (location.hash.slice(1) === x.hash) route(); else location.hash = x.hash;
 };
 $('back').onclick = () => { if (location.hash) location.hash = ''; else { show('home'); document.title = 'Raid Sheets for WoW Forever'; $('choose').hidden = docs.length < 2; } };
@@ -196,4 +214,6 @@ $('excel').onclick = () => {
 $('dcopy').onclick = e => { $('dlink').select(); copy($('dlink').value, e.target); };
 $('dclose').onclick = () => $('dialog').close();
 addEventListener('hashchange', route);
-WCL.returned().then(() => route(), e => fail(e.message));
+$('signout').onclick = () => { WCL.signOut(); $('signout').hidden = true; };
+$('signout').hidden = !WCL.token();
+WCL.returned().then(code => { $('signout').hidden = !WCL.token(); if (code) startReport(code); else route(); }, e => fail(e.message));
