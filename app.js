@@ -1,19 +1,33 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const STORE = 'https://dpaste.com/';
-const CLASSES = [['Druid', 'ff7d0a', 52], ['Hunter', 'abd473', 71], ['Mage', '69ccf0', 88], ['Paladin', 'f58cba', 46], ['Priest', 'ffffff', 63],
-  ['Rogue', 'fff569', 80], ['Shaman', '4f9bff', 57], ['Warlock', 'a79be0', 74], ['Warrior', 'c79c6e', 94]];
+// The grid on the start page: one real raid without names. Damage or healing per pull from 0 to z, measured within each role.
+const COLORS = { D: '#ff7d0a', H: '#abd473', M: '#69ccf0', P: '#f58cba', I: '#ffffff', R: '#fff569', S: '#4f9bff', W: '#a79be0', A: '#c79c6e' };
+const RAIDERS = 'DDHHHMMMPPIRRSSSSWAA';
+const PULLS = [['Bandalar', 'wv7v-ssyzuwqadzlzuzu zxquzcovywrrogzquwzy*'], ['Ancient of Decay', 'zimtz5twfzqzw8e0khzj v7tvrzerztzzq6poouqr zbowzzjtoziuzcjuiyvv*'],
+  ['Time-Lost Battalion', 'z5muxsizrrzztiotozx2 b3nyqzitzzyxvgorqrzt z6ofztf5vupz76zsslxv'], ['Old Gloomlurker', 't6ryzzowztzzx-tstxxy z5ppzrlmurzzpdnkqwxv*'],
+  ['Gharalis', 'z4mszu4vxxzzbevpswyx*'],
+  ['Kathris the Haunted', 'vmrpuzezzvyynhzvkvyz ztmtvykzqmpsjhzmqyzv zvuuvzixzzzuojwtpwzu zppswylzqxtxtizrsuzn ztktwzloyvwupfzrrvwz zsouzylwwrtxrczqruzz*'],
+  ['Time-Lost Battalion', 'z6eryzkrqzuzuezdrrqt z4mzhzihvsszt6zqstx8 z4nlzxivtmnzi6zrpdcy z1jyz6jljpyothzoppxz z4qyztjmoqjyjiztbruz z5nvzyhtsenzsizrttsu']];
 let worker, docs = [], raw = [], current = null, links = {}, started = 0, from = .08, source = 'log';
 
-for (const [name, color, h] of CLASSES) {
-  const i = document.createElement('i');
-  i.textContent = name; i.style.background = '#' + color; i.style.setProperty('--h', h);
-  $('bars').append(i);
-}
-// The class bars double as the progress display: they fill from left to right.
-function bars(p) {
-  [...$('bars').children].forEach((b, n) => b.style.setProperty('--h', p == null ? CLASSES[n][2] : 14 + 80 * Math.min(1, Math.max(0, p * 9 - n))));
-}
+const cells = [];
+for (const [boss, rows] of PULLS) rows.split(' ').forEach((row, n) => {
+  const label = document.createElement('span');
+  label.textContent = n ? '' : boss; if (!n) label.className = 'first';
+  $('raid').append(label);
+  RAIDERS.split('').forEach((c, i) => {
+    const x = document.createElement('i'), v = row[i] === '-' ? 0 : parseInt(row[i], 36) / 35;
+    x.style.setProperty('--c', COLORS[c]); x.style.setProperty('--v', Math.round(8 + 92 * v ** 2.4) + '%'); x.style.setProperty('--n', i);
+    if (!n) x.className = 'first';
+    cells.push([x, i]); $('raid').append(x);
+  });
+  const end = document.createElement('b');
+  end.textContent = row.endsWith('*') ? 'Kill' : ''; if (!n) end.className = 'first';
+  $('raid').append(end);
+});
+// The grid doubles as the progress display: raiders light up from left to right.
+function bars(p) { for (const [x, i] of cells) x.classList.toggle('off', p != null && i / RAIDERS.length >= p); }
 
 /* ---------- making sheets ---------- */
 function show(id) { for (const x of ['home', 'view']) $(x).hidden = x !== id; }
@@ -93,6 +107,22 @@ function check(d) {
       widths: s.widths.slice(0, 200).map(px), heights: s.heights.slice(0, 20000).map(px), rows: s.rows.slice(0, 20000) })) })),
   };
 }
+// The sheets are made in light colors, for Excel. On screen they are turned into a dark version of the same colors.
+const GROUND = [19, 22, 24], rgb = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, w) => a.map((x, i) => Math.round(x + (b[i] - x) * w)), css = c => `rgb(${c})`, light = c => (c[0] * 3 + c[1] * 6 + c[2]) / 10;
+function dark(st) {
+  if (st.css) return st.css;
+  const bg = st.bg ? rgb(st.bg) : null, fg = st.color ? rgb(st.color) : null, grey = c => Math.max(...c) - Math.min(...c) < 24;
+  let back = '', text = '';
+  if (bg && st.color.toUpperCase() === '111111') { back = css(mix(GROUND, bg, .15)); text = css(bg); }        // a raider: name in class color
+  else {
+    if (bg && light(bg) < 110) back = 'rgb(35,39,43)';   // headers
+    else if (bg && grey(bg)) back = css(mix(GROUND, [255, 255, 255], Math.min(.06, (255 - Math.min(...bg)) / 255)));
+    else if (bg) back = css(mix(GROUND, bg, Math.min(.45, (255 - Math.min(...bg)) / 255 * 1.05)));            // the stronger the tint, the more of it
+    if (fg && !(bg && light(bg) < 110)) text = grey(fg) ? (light(fg) > 80 ? '#9b9d9c' : '') : css(mix(fg, [255, 255, 255], .5));
+  }
+  return st.css = { back, text };
+}
 function table(d, s) {
   const t = document.createElement('table'), cg = document.createElement('colgroup'), body = document.createElement('tbody');
   for (const w of s.widths) { const c = document.createElement('col'); c.style.width = w + 'px'; cg.append(c); }
@@ -103,8 +133,9 @@ function table(d, s) {
     for (let i = 0; i < s.widths.length; i++) {
       const td = document.createElement('td'), cell = row[i], v = textAt(i);
       const st = d.styles[Array.isArray(cell) ? cell[0] : cell ?? 0] || d.styles[0], cls = [...st.flags];
-      if (st.bg) td.style.background = '#' + st.bg;
-      if (st.color) td.style.color = '#' + st.color;
+      const look = dark(st);
+      if (look.back) td.style.background = look.back;
+      if (look.text) td.style.color = look.text;
       if (st.size) td.style.fontSize = Math.min(st.size, 40) + 'px';
       if (v && !/[wrce]/.test(st.flags) && !textAt(i + 1)) cls.push('o');
       if (r < fr || i < fc) {
