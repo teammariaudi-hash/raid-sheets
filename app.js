@@ -25,7 +25,7 @@ function fail(text) { busy(null); $('error').textContent = text; $('error').hidd
 
 function getWorker() {
   if (worker) return worker;
-  worker = new Worker('worker.js');
+  worker = new Worker('worker.js?v=bb6db092');
   worker.onerror = () => { worker = null; fail('The app could not start. Check your connection and reload the page.'); };
   worker.onmessage = ({ data: m }) => {
     if (m.type === 'ready' && started) busy(`Reading the ${source}`, from);
